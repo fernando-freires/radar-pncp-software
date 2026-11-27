@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar PNCP · Licitações de Software</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 12l5-5"></path>
+          <circle cx="12" cy="12" r="2.5" fill="currentColor"></circle>
+        </svg>
+      </div>
+      <div>
+        <h1>Radar PNCP <span class="brand-accent">Software</span></h1>
+        <p id="lastSyncText" class="subtitle">Carregando status...</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="exportBtn" class="btn btn-secondary" title="Exportar lista filtrada para Excel/CSV">
+        Exportar CSV
+      </button>
+      <button id="themeBtn" class="btn btn-ghost" title="Alternar tema claro/escuro" aria-label="Alternar tema">
+        Tema
+      </button>
+      <button id="syncBtn" class="btn btn-primary">
+        <span class="spinner hidden" id="syncSpinner"></span>
+        <span id="syncBtnLabel">Sincronizar PNCP</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Editais filtrados</span>
+      <strong class="kpi-value" id="kpiFiltered">0</strong>
+      <span class="kpi-sub" id="kpiCachedSub">0 no banco local</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Alta aderência (Dev / TI)</span>
+      <strong class="kpi-value accent-green" id="kpiHighRel">0</strong>
+      <span class="kpi-sub">Score &ge; 30 sem revenda</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Em acompanhamento</span>
+      <strong class="kpi-value accent-blue" id="kpiTracked">0</strong>
+      <span class="kpi-sub">Favoritos, análise e proposta</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Valor estimado (visíveis)</span>
+      <strong class="kpi-value" id="kpiValue">R$ 0</strong>
+      <span class="kpi-sub">Soma dos editais com valor divulgado</span>
+    </div>
+  </section>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>1. Busca no PNCP</h2>
+          <button id="savePresetBtn" class="link-btn" title="Salvar termos atuais como perfil">+ Salvar perfil</button>
+        </div>
+
+        <label class="field-label" for="presetSelect">Perfil de varredura</label>
+        <div class="preset-row">
+          <select id="presetSelect" class="input"></select>
+          <button id="deletePresetBtn" class="btn-icon hidden" title="Excluir perfil salvo">&times;</button>
+        </div>
+        <p id="presetDesc" class="helper-text"></p>
+
+        <label class="field-label" for="syncQueries">Termos buscados na API (1 por linha)</label>
+        <textarea id="syncQueries" class="input textarea" rows="4" placeholder="desenvolvimento de software&#10;fábrica de software&#10;sistema web"></textarea>
+
+        <div class="two-cols">
+          <div>
+            <label class="field-label" for="syncStatus">Situação PNCP</label>
+            <select id="syncStatus" class="input">
+              <option value="recebendo_proposta" selected>Recebendo proposta</option>
+              <option value="vigente">Vigente</option>
+              <option value="encerradas">Encerradas</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="syncPages">Páginas/termo</label>
+            <select id="syncPages" class="input">
+              <option value="1">1 (rápido · 50)</option>
+              <option value="2" selected>2 (padrão · 100)</option>
+              <option value="3">3 (amplo · 150)</option>
+              <option value="5">5 (máximo · 250)</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="field-label" for="syncUf">UF na busca (opcional)</label>
+        <select id="syncUf" class="input">
+          <option value="">Todo o Brasil</option>
+        </select>
+
+        <button id="syncSideBtn" class="btn btn-primary full-width">
+          Buscar agora no PNCP
+        </button>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>2. Filtros Instantâneos</h2>
+          <button id="resetFiltersBtn" class="link-btn">Limpar</button>
+        </div>
+
+        <div class="toggles">
+          <label class="toggle-item">
+            <input type="checkbox" id="filterHideOffShelf" checked />
+            <span>Ocultar licenças prontas <small>(Adobe, MS, antivírus)</small></span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="filterOnlyOpen" checked />
+            <span>Somente editais em aberto</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="filterHideDiscarded" checked />
+            <span>Ocultar descartados</span>
+          </label>
+        </div>
+
+        <label class="field-label" for="filterCategory">Categoria detectada</label>
+        <select id="filterCategory" class="input">
+          <option value="all">Todas as categorias</option>
+          <option value="dev">Desenvolvimento / Fábrica</option>
+          <option value="saas">SaaS / Sistema Pronto</option>
+          <option value="dados_ia">Dados / IA / Automação</option>
+          <option value="ti_geral">Software / TI Geral</option>
+          <option value="licenca">Licença / Revenda</option>
+        </select>
+
+        <div class="range-header">
+          <label class="field-label" for="filterMinScore">Relevância mínima</label>
+          <span class="range-val" id="minScoreLabel">20</span>
+        </div>
+        <input type="range" id="filterMinScore" min="0" max="80" step="5" value="20" class="range-input" />
+
+        <div class="two-cols">
+          <div>
+            <label class="field-label" for="filterUf">UF</label>
+            <select id="filterUf" class="input">
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="filterEsfera">Esfera</label>
+            <select id="filterEsfera" class="input">
+              <option value="">Todas</option>
+              <option value="Federal">Federal</option>
+              <option value="Estadual">Estadual</option>
+              <option value="Municipal">Municipal</option>
+              <option value="Distrital">Distrital</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="field-label" for="filterModalidade">Modalidade</label>
+        <select id="filterModalidade" class="input">
+          <option value="">Todas</option>
+        </select>
+
+        <div class="two-cols">
+          <div>
+            <label class="field-label" for="filterMinVal">Valor mín (R$)</label>
+            <input type="number" id="filterMinVal" class="input" placeholder="Ex: 50000" min="0" step="1000" />
+          </div>
+          <div>
+            <label class="field-label" for="filterMaxVal">Valor máx (R$)</label>
+            <input type="number" id="filterMaxVal" class="input" placeholder="Ex: 2000000" min="0" step="1000" />
+          </div>
+        </div>
+
+        <label class="field-label" for="filterInclude">Deve conter (separado por vírgula)</label>
+        <input type="text" id="filterInclude" class="input" placeholder="ex: web, aplicativo, portal, api" />
+
+        <label class="field-label" for="filterExclude">Excluir termos (separado por vírgula)</label>
+        <input type="text" id="filterExclude" class="input" placeholder="ex: notebook, erp, impressora" />
+      </section>
+    </aside>
+
+    <main class="content">
+      <div class="toolbar">
+        <div class="tabs" id="triageTabs" role="tablist">
+          <button class="tab active" data-status="all">Todos</button>
+          <button class="tab" data-status="novo">Novos</button>
+          <button class="tab" data-status="favorito">Favoritos</button>
+          <button class="tab" data-status="analisando">Analisando</button>
+          <button class="tab" data-status="proposta">Proposta</button>
+          <button class="tab" data-status="descartado">Descartados</button>
+        </div>
+
+        <div class="search-sort-row">
+          <div class="search-wrap">
+            <input
+              type="search"
+              id="filterSearch"
+              class="input search-input"
+              placeholder="Filtrar por objeto, órgão, cidade, número PNCP..."
+            />
+          </div>
+          <select id="filterSort" class="input sort-select" aria-label="Ordenar resultados">
+            <option value="score_desc">Maior relevância</option>
+            <option value="publicacao_desc">Mais recentes</option>
+            <option value="encerramento_asc">Encerra primeiro</option>
+            <option value="valor_desc">Maior valor estimado</option>
+            <option value="valor_asc">Menor valor estimado</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="syncBanner" class="sync-banner hidden"></div>
+
+      <div id="tenderList" class="tender-list"></div>
+
+      <div id="pagination" class="pagination hidden">
+        <button id="prevPageBtn" class="btn btn-secondary">Anterior</button>
+        <span id="pageInfo" class="page-info">Página 1 de 1</span>
+        <button id="nextPageBtn" class="btn btn-secondary">Próxima</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Drawer de Detalhes -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="detailDrawer" class="drawer hidden" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <div id="drawerBadges" class="badges-row"></div>
+        <h2 id="drawerTitle">Detalhes do Edital</h2>
+        <p id="drawerOrgao" class="subtitle"></p>
+      </div>
+      <button id="closeDrawerBtn" class="btn-icon" aria-label="Fechar detalhes">&times;</button>
+    </div>
+
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <!-- Modal para salvar perfil -->
+  <div id="presetModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Salvar perfil de busca</h3>
+        <button id="closeModalBtn" class="btn-icon">&times;</button>
+      </div>
+      <form id="presetForm" class="modal-body">
+        <label class="field-label" for="presetNameInput">Nome do perfil</label>
+        <input id="presetNameInput" class="input" required placeholder="Ex: Apps e Portais SP/RJ" />
+        <label class="field-label" for="presetDescInput">Descrição (opcional)</label>
+        <input id="presetDescInput" class="input" placeholder="Ex: Foco em desenvolvimento web e mobile no Sudeste" />
+        <div class="modal-actions">
+          <button type="button" id="cancelModalBtn" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar perfil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
