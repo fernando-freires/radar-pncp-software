@@ -11,67 +11,75 @@
   <title>Radar PNCP · Licitações de Software</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=2" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <div class="brand-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="9"></circle>
-          <path d="M12 12l5-5"></path>
-          <circle cx="12" cy="12" r="2.5" fill="currentColor"></circle>
-        </svg>
+    <div class="topbar-main">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 12l5-5"></path>
+            <circle cx="12" cy="12" r="2.5" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Radar PNCP <span class="brand-accent">Software</span></h1>
+          <p id="lastSyncText" class="subtitle">Carregando...</p>
+        </div>
       </div>
-      <div class="brand-text">
-        <h1>Radar PNCP <span class="brand-accent">Software</span></h1>
-        <p id="lastSyncText" class="subtitle">Carregando...</p>
+
+      <div class="topbar-desktop-actions">
+        <button id="exportBtn" class="btn btn-secondary desktop-only" title="Exportar lista filtrada para Excel/CSV">
+          Exportar CSV
+        </button>
+        <button id="themeBtn" class="btn btn-ghost btn-square" title="Alternar tema claro/escuro" aria-label="Alternar tema">
+          <span id="themeIcon" aria-hidden="true">&#9789;</span>
+        </button>
+        <button id="syncBtn" class="btn btn-primary desktop-only">
+          <span class="spinner hidden" id="syncSpinner"></span>
+          <span id="syncBtnLabel">Sincronizar</span>
+        </button>
       </div>
     </div>
 
-    <div class="topbar-actions">
-      <button id="mobileFilterBtn" class="btn btn-secondary mobile-only" aria-label="Abrir filtros e busca">
+    <div class="topbar-mobile-actions mobile-only">
+      <button id="mobileFilterBtn" class="btn btn-secondary" aria-label="Abrir filtros e busca">
         <span>Filtros</span>
         <span id="activeFilterCount" class="count-pill hidden">0</span>
       </button>
-      <button id="exportBtn" class="btn btn-secondary desktop-only" title="Exportar lista filtrada para Excel/CSV">
-        Exportar CSV
-      </button>
-      <button id="themeBtn" class="btn btn-ghost" title="Alternar tema claro/escuro" aria-label="Alternar tema">
-        <span id="themeIcon" aria-hidden="true">&#9789;</span>
-      </button>
-      <button id="syncBtn" class="btn btn-primary">
-        <span class="spinner hidden" id="syncSpinner"></span>
-        <span id="syncBtnLabel">Sincronizar</span>
+      <button id="mobileSyncBtn" class="btn btn-primary">
+        <span class="spinner hidden" id="mobileSyncSpinner"></span>
+        <span id="mobileSyncLabel">Sincronizar PNCP</span>
       </button>
     </div>
   </header>
 
   <section class="kpi-grid" aria-label="Resumo">
     <div class="kpi-card">
-      <span class="kpi-label">Editais filtrados</span>
+      <span class="kpi-label">Filtrados</span>
       <strong class="kpi-value" id="kpiFiltered">0</strong>
       <span class="kpi-sub" id="kpiCachedSub">0 em cache</span>
     </div>
     <div class="kpi-card">
       <span class="kpi-label">Alta aderência</span>
       <strong class="kpi-value accent-green" id="kpiHighRel">0</strong>
-      <span class="kpi-sub">Score &ge; 30 · Dev/TI</span>
+      <span class="kpi-sub">Score &ge; 30</span>
     </div>
     <div class="kpi-card">
       <span class="kpi-label">Acompanhando</span>
       <strong class="kpi-value accent-blue" id="kpiTracked">0</strong>
-      <span class="kpi-sub">Fav · Análise · Proposta</span>
+      <span class="kpi-sub">Fav / Análise</span>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">Valor estimado</span>
+      <span class="kpi-label">Valor visível</span>
       <strong class="kpi-value" id="kpiValue">R$ 0</strong>
-      <span class="kpi-sub">Visíveis nesta página</span>
+      <span class="kpi-sub">Estimado</span>
     </div>
   </section>
 
   <div class="layout">
-    <div id="sidebarBackdrop" class="drawer-backdrop hidden"></div>
     <aside id="sidebarDrawer" class="sidebar" aria-label="Busca e filtros">
       <div class="sidebar-mobile-header">
         <h2>Busca &amp; Filtros</h2>
@@ -208,7 +216,7 @@
             <h2>Dados &amp; Backup</h2>
           </div>
           <p class="helper-text">
-            Favoritos, anotações e perfis ficam salvos neste dispositivo. Você pode exportar CSV ou transferir seu backup entre celular e PC.
+            Favoritos, anotações e perfis ficam salvos neste dispositivo. Exporte CSV ou transfira seu backup entre celular e PC.
           </p>
           <div class="backup-actions">
             <button id="exportCsvMobileBtn" class="btn btn-secondary btn-sm">Exportar CSV</button>
@@ -234,7 +242,7 @@
               type="search"
               id="filterSearch"
               class="input search-input"
-              placeholder="Filtrar por objeto, órgão, cidade, PNCP..."
+              placeholder="Buscar por objeto, órgão, cidade..."
             />
           </div>
           <select id="filterSort" class="input sort-select" aria-label="Ordenar resultados">
@@ -251,7 +259,7 @@
           <button class="chip" data-cat="dev">Dev / Fábrica</button>
           <button class="chip" data-cat="saas">SaaS</button>
           <button class="chip" data-cat="dados_ia">Dados / IA</button>
-          <button class="chip chip-toggle active" id="chipHideOffShelf">Sem licenças prontas</button>
+          <button class="chip chip-toggle active" id="chipHideOffShelf">Sem licenças</button>
         </div>
 
         <div class="tabs" id="triageTabs" role="tablist">
@@ -276,14 +284,17 @@
     </main>
   </div>
 
-  <!-- Drawer de Detalhes -->
+  <!-- Backdrops fora do grid -->
+  <div id="sidebarBackdrop" class="drawer-backdrop hidden"></div>
   <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+
+  <!-- Drawer de Detalhes -->
   <aside id="detailDrawer" class="drawer hidden" aria-hidden="true">
     <div class="drawer-header">
       <div class="drawer-header-text">
         <div id="drawerBadges" class="badges-row"></div>
         <h2 id="drawerTitle">Detalhes do Edital</h2>
-        <p id="drawerOrgao" class="subtitle"></p>
+        <p id="drawerOrgao" class="subtitle-wrap"></p>
       </div>
       <button id="closeDrawerBtn" class="btn-icon" aria-label="Fechar detalhes">&times;</button>
     </div>
@@ -313,9 +324,9 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./filter.js"></script>
-  <script src="./pncp.js"></script>
-  <script src="./storage.js"></script>
-  <script src="./app.js"></script>
+  <script src="./filter.js?v=2"></script>
+  <script src="./pncp.js?v=2"></script>
+  <script src="./storage.js?v=2"></script>
+  <script src="./app.js?v=2"></script>
 </body>
 </html>

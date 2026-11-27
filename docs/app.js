@@ -359,15 +359,18 @@
               <div class="badges-row">
                 <span class="badge ${scoreBadgeClass(item.relevance_score)}">Score ${item.relevance_score}</span>
                 <span class="badge cat-${escapeHtml(item.category)}">${escapeHtml(item.category_label)}</span>
-                <span class="badge badge-neutral">${escapeHtml(loc)}</span>
-                ${deadlineBadge(item.days_left, item.data_encerramento)}
               </div>
 
               <div class="triage-quick">
                 <button class="triage-btn ${favActive}" data-action="triage" data-status="favorito" title="Favoritar">&#9733;</button>
-                <button class="triage-btn ${anaActive}" data-action="triage" data-status="analisando" title="Marcar como Analisando">Analisar</button>
+                <button class="triage-btn ${anaActive}" data-action="triage" data-status="analisando" title="Marcar como Analisando"><span class="triage-btn-label">Analisar</span><span class="triage-btn-icon">&#9998;</span></button>
                 <button class="triage-btn ${descActive}" data-action="triage" data-status="descartado" title="Descartar">&times;</button>
               </div>
+            </div>
+
+            <div class="card-sub-badges">
+              <span class="badge badge-neutral">${escapeHtml(loc)}</span>
+              ${deadlineBadge(item.days_left, item.data_encerramento)}
             </div>
 
             <div class="card-orgao">${escapeHtml(item.orgao_nome)}${item.modalidade_nome ? ` · ${escapeHtml(item.modalidade_nome)}` : ""}</div>
@@ -385,7 +388,7 @@
               </div>
               <div class="card-actions">
                 <button class="btn btn-primary btn-sm" data-action="open">Itens e PDFs</button>
-                <a class="btn btn-secondary btn-sm" href="${escapeHtml(item.link_pncp)}" target="_blank" rel="noopener">PNCP</a>
+                <a class="btn btn-secondary btn-sm" href="${escapeHtml(item.link_pncp)}" target="_blank" rel="noopener">Abrir PNCP</a>
                 ${item.link_sistema_origem ? `<a class="btn btn-secondary btn-sm desktop-only" href="${escapeHtml(item.link_sistema_origem)}" target="_blank" rel="noopener">Disputa</a>` : ""}
               </div>
             </div>
@@ -404,9 +407,12 @@
     if (state.syncing) return;
     state.syncing = true;
     el("syncBtn").disabled = true;
+    el("mobileSyncBtn").disabled = true;
     el("syncSideBtn").disabled = true;
     el("syncSpinner").classList.remove("hidden");
+    el("mobileSyncSpinner").classList.remove("hidden");
     el("syncBtnLabel").textContent = "Buscando...";
+    el("mobileSyncLabel").textContent = "Buscando...";
 
     const queries = el("syncQueries")
       .value.split(/\n|,/)
@@ -455,9 +461,12 @@
     } finally {
       state.syncing = false;
       el("syncBtn").disabled = false;
+      el("mobileSyncBtn").disabled = false;
       el("syncSideBtn").disabled = false;
       el("syncSpinner").classList.add("hidden");
+      el("mobileSyncSpinner").classList.add("hidden");
       el("syncBtnLabel").textContent = "Sincronizar";
+      el("mobileSyncLabel").textContent = "Sincronizar PNCP";
     }
   }
 
@@ -736,6 +745,7 @@
 
   function bindEvents() {
     el("syncBtn").addEventListener("click", runSync);
+    el("mobileSyncBtn").addEventListener("click", runSync);
     el("syncSideBtn").addEventListener("click", runSync);
     el("mobileFilterBtn").addEventListener("click", openSidebar);
     el("closeSidebarBtn").addEventListener("click", closeSidebar);
